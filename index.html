@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Depósito</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- PDF.js para lectura real de archivos PDF subidos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        canvas: '#050507',
+                        surface: '#0d0f14',
+                        surfaceHover: '#141821',
+                        borderSubtle: '#1e222d',
+                        accent: '#38bdf8',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #050507;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #050507;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e222d;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .tech-grid-bg {
+            background-image: radial-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Notificaciones flotantes (Toast) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ========================================================= -->
+    <!-- PANTALLA 1: INICIO DE SESIÓN                              -->
+    <!-- ========================================================= -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 tech-grid-bg">
+        <div class="w-full max-w-md bg-surface border border-borderSubtle rounded-2xl p-6 sm:p-8 shadow-2xl fade-in">
+            <div class="flex flex-col items-center text-center mb-8">
+                <div class="w-14 h-14 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center mb-4 text-sky-400">
+                    <i data-lucide="warehouse" class="w-7 h-7"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-white">Gestión de Depósito</h1>
+                <p class="text-xs text-slate-400 mt-1.5 font-mono">CONTROL DE INVENTARIO, CUBICACIÓN & OPERACIONES</p>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label for="login-identifier" class="block text-xs font-medium text-slate-300 mb-1.5">
+                        Usuario / ID / DNI
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500">
+                            <i data-lucide="user-check" class="w-4 h-4"></i>
+                        </span>
+                        <input type="text" id="login-identifier" required autocomplete="off"
+                            placeholder="Ej: Admin, 0001"
+                            class="w-full pl-10 pr-4 py-2.5 bg-canvas border border-borderSubtle rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-sky-500 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="login-password" class="block text-xs font-medium text-slate-300 mb-1.5">
+                        Contraseña
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </span>
+                        <input type="password" id="login-password" required
+                            placeholder="••••••••"
+                            class="w-full pl-10 pr-4 py-2.5 bg-canvas border border-borderSubtle rounded-xl text-sm text-white placeholder-slate-600 focus:outline-none focus:border-sky-500 transition">
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-2.5 px-4 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-sky-500/20 mt-2">
+                    <span>Ingresar al Sistema</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </form>
+
+            <!-- Credenciales iniciales -->
+            <div class="mt-6 pt-5 border-t border-borderSubtle flex items-center justify-between text-xs text-slate-400">
+                <span>Acceso inicial: <strong class="text-slate-200 font-mono">Admin / 0001</strong></span>
+                <button type="button" onclick="fillDefaultAdmin()"
+                    class="px-2.5 py-1 rounded-lg bg-canvas hover:bg-surfaceHover border border-borderSubtle text-sky-400 font-mono transition">
+                    Autocompletar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANTALLA 2: APLICACIÓN PRINCIPAL                          -->
+    <!-- ========================================================= -->
+    <div id="app-shell" class="hidden min-h-screen flex-col">
+
+        <!-- Barra Superior Fija -->
+        <header class="sticky top-0 z-40 bg-canvas/90 backdrop-blur-md border-b border-borderSubtle">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <!-- Identidad -->
+                <button type="button" onclick="goHome()" class="flex items-center gap-3 text-left group focus:outline-none">
+                    <div class="w-9 h-9 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 group-hover:bg-sky-500/20 transition">
+                        <i data-lucide="warehouse" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-white text-sm sm:text-base tracking-tight block">Gestión de Depósito</span>
+                        <span id="header-active-section" class="text-[11px] font-mono text-slate-400 block">Panel de Bienvenida</span>
+                    </div>
+                </button>
+
+                <!-- Menú Desplegable Superior Derecho -->
+                <div class="relative" id="top-menu-wrapper">
+                    <button type="button" id="top-menu-button" onclick="toggleTopMenu()"
+                        class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-surface hover:bg-surfaceHover border border-borderSubtle text-xs sm:text-sm font-medium text-slate-200 transition">
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-sky-400"></i>
+                        <span>Menú</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+                    </button>
+
+                    <!-- Dropdown -->
+                    <div id="top-menu-dropdown"
+                        class="hidden absolute right-0 mt-2 w-72 bg-surface border border-borderSubtle rounded-2xl shadow-2xl py-2 z-50 fade-in">
+                        <div class="px-4 py-2.5 border-b border-borderSubtle">
+                            <p id="dropdown-user-name" class="text-xs font-semibold text-white truncate">Admin</p>
+                            <p id="dropdown-user-meta" class="text-[11px] font-mono text-slate-400 mt-0.5">ID: 0001 • Administrador</p>
+                        </div>
+
+                        <div class="py-1.5">
+                            <button type="button" onclick="openModule('mod-calculadora', '1) Calculadora de Cubaje')"
+                                class="w-full px-4 py-2.5 text-left text-xs hover:bg-surfaceHover flex items-center gap-3 text-slate-200 transition">
+                                <span class="w-6 h-6 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center font-mono font-bold">1</span>
+                                <span>Calculadora de Cajas (PDF)</span>
+                            </button>
+                            <button type="button" onclick="openModule('mod-archivos', '2) Archivos PDF')"
+                                class="w-full px-4 py-2.5 text-left text-xs hover:bg-surfaceHover flex items-center gap-3 text-slate-200 transition">
+                                <span class="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-mono font-bold">2</span>
+                                <span>Archivos PDF</span>
+                            </button>
+                            <button type="button" onclick="openModule('mod-mediciones', '3) Conversor de Mediciones')"
+                                class="w-full px-4 py-2.5 text-left text-xs hover:bg-surfaceHover flex items-center gap-3 text-slate-200 transition">
+                                <span class="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-mono font-bold">3</span>
+                                <span>Mediciones (mm ↔ pulgadas)</span>
+                            </button>
+                            <button type="button" onclick="openModule('mod-pedidos', '4) Hoja de Pedidos')"
+                                class="w-full px-4 py-2.5 text-left text-xs hover:bg-surfaceHover flex items-center gap-3 text-slate-200 transition">
+                                <span class="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center font-mono font-bold">4</span>
+                                <span>Pedidos (Hoja de Cálculo)</span>
+                            </button>
+                            <button type="button" onclick="openModule('mod-usuarios', '5) Gestión de Usuarios')"
+                                class="w-full px-4 py-2.5 text-left text-xs hover:bg-surfaceHover flex items-center gap-3 text-slate-200 transition">
+                                <span class="w-6 h-6 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center font-mono font-bold">5</span>
+                                <span>Usuarios y Permisos</span>
+                            </button>
+                            <button type="button" onclick="openModule('mod-administracion', '6) Bitácora de Administración')"
+                                class="w-full px-4 py-2.5 text-left text-xs hover:bg-surfaceHover flex items-center gap-3 text-slate-200 transition">
+                                <span class="w-6 h-6 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center font-mono font-bold">6</span>
+                                <span>Administración (Auditoría)</span>
+                            </button>
+                        </div>
+
+                        <div class="border-t border-borderSubtle pt-1.5 mt-1 space-y-1">
+                            <button type="button" onclick="goHome()"
+                                class="w-full px-4 py-2 text-left text-xs hover:bg-surfaceHover flex items-center gap-2.5 text-slate-300 transition">
+                                <i data-lucide="home" class="w-3.5 h-3.5 text-slate-400"></i>
+                                <span>Volver al Inicio</span>
+                            </button>
+                            <button type="button" onclick="openChangePasswordModal()"
+                                class="w-full px-4 py-2 text-left text-xs hover:bg-surfaceHover flex items-center gap-2.5 text-sky-400 transition">
+                                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                                <span>Cambiar Contraseña</span>
+                            </button>
+                            <button type="button" onclick="logout()"
+                                class="w-full px-4 py-2 text-left text-xs hover:bg-rose-500/10 flex items-center gap-2.5 text-rose-400 transition">
+                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                                <span>Cerrar Sesión</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Contenedor Principal -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+            <!-- ===================================================== -->
+            <!-- VISTA DE BIENVENIDA LIMPIA (EXCLUSIVA AL INGRESAR)    -->
+            <!-- ===================================================== -->
+            <section id="welcome-view" class="min-h-[calc(100vh-9rem)] flex items-center justify-center fade-in">
+                <div class="w-full max-w-xl bg-surface border border-borderSubtle rounded-3xl p-6 sm:p-10 shadow-2xl text-center">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono mb-6">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>SESIÓN ACTIVA</span>
+                    </div>
+
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                        Bienvenido, <span id="welcome-user-name" class="text-sky-400">Admin</span>
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-2">
+                        Utiliza el menú desplegable en la esquina superior derecha para seleccionar el módulo de trabajo.
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-8 text-left">
+                        <div class="bg-canvas border border-borderSubtle rounded-2xl p-4">
+                            <span class="text-[11px] font-mono text-slate-500 uppercase block">Usuario</span>
+                            <span id="welcome-card-user" class="text-sm font-semibold text-white mt-1 block truncate">Admin</span>
+                        </div>
+                        <div class="bg-canvas border border-borderSubtle rounded-2xl p-4">
+                            <span class="text-[11px] font-mono text-slate-500 uppercase block">ID / DNI</span>
+                            <span id="welcome-card-id" class="text-sm font-mono font-semibold text-sky-400 mt-1 block">0001 / 0001</span>
+                        </div>
+                        <div class="bg-canvas border border-borderSubtle rounded-2xl p-4">
+                            <span class="text-[11px] font-mono text-slate-500 uppercase block">Hora de Conexión</span>
+                            <span id="welcome-card-time" class="text-sm font-mono font-semibold text-emerald-400 mt-1 block">--:--:--</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-6 border-t border-borderSubtle flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <span id="welcome-card-role" class="text-xs font-mono text-slate-400">Rol: Administrador</span>
+                        <button type="button" onclick="openChangePasswordModal()"
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-canvas hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-sky-400 transition">
+                            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                            <span>Cambiar Contraseña</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================== -->
+            <!-- CONTENEDOR DE MÓDULOS EXCLUSIVOS                      -->
+            <!-- ===================================================== -->
+            <div id="modules-container" class="hidden space-y-6">
+
+                <!-- Barra superior de regreso al inicio -->
+                <div class="flex items-center justify-between bg-surface border border-borderSubtle rounded-2xl px-4 py-3">
+                    <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+                        <i data-lucide="layers" class="w-4 h-4 text-sky-400"></i>
+                        <span id="breadcrumb-module-title">Módulo</span>
+                    </div>
+                    <button type="button" onclick="goHome()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-canvas hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-slate-200 transition">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-sky-400"></i>
+                        <span>Volver al inicio</span>
+                    </button>
+                </div>
+
+                <!-- ================================================= -->
+                <!-- MÓDULO 1: CALCULADORA DE CAJAS E INTERPRETACIÓN   -->
+                <!-- ================================================= -->
+                <section id="mod-calculadora" class="module-panel hidden space-y-6 fade-in">
+                    <div>
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="calculator" class="w-5 h-5 text-sky-400"></i>
+                            1) Calculadora de Cubaje y Resistencia de Apilamiento
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            Interpreta planos PDF o medidas manuales de Bulones, Espárragos y Tuercas. Normaliza en lotes de 25 o 50 unidades (Cajas 1, 2, 3 y 5) aplicando margen de aire por resistencia.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Panel izquierdo: Parámetros -->
+                        <div class="lg:col-span-5 bg-surface border border-borderSubtle rounded-2xl p-5 space-y-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1.5">Cargar plano PDF para interpretar</label>
+                                <label class="flex flex-col items-center justify-center w-full h-24 border border-dashed border-borderSubtle hover:border-sky-500/50 rounded-xl bg-canvas cursor-pointer transition p-3 text-center">
+                                    <i data-lucide="file-up" class="w-5 h-5 text-sky-400 mb-1"></i>
+                                    <span id="calc-pdf-filename" class="text-xs text-slate-300 truncate max-w-full">Seleccionar archivo PDF...</span>
+                                    <span class="text-[10px] text-slate-500">Detecta artículo, diámetro y largo</span>
+                                    <input type="file" id="calc-pdf-input" accept=".pdf" class="hidden" onchange="handleCalcPdfUpload(event)">
+                                </label>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-[11px] text-slate-400 mb-1">Artículo</label>
+                                    <select id="calc-tipo" onchange="recalculateBoxes()"
+                                        class="w-full px-3 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs text-white focus:outline-none focus:border-sky-500">
+                                        <option value="Bulón">Bulón</option>
+                                        <option value="Espárrago">Espárrago</option>
+                                        <option value="Tuerca">Tuerca</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-slate-400 mb-1">Diámetro (mm)</label>
+                                    <input type="number" id="calc-diametro" value="12.7" step="0.1" min="1" oninput="recalculateBoxes()"
+                                        class="w-full px-3 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs font-mono text-white focus:outline-none focus:border-sky-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-slate-400 mb-1">Largo / Alto (mm)</label>
+                                    <input type="number" id="calc-largo" value="50.8" step="0.1" min="1" oninput="recalculateBoxes()"
+                                        class="w-full px-3 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs font-mono text-white focus:outline-none focus:border-sky-500">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                <div>
+                                    <label class="block text-[11px] text-slate-400 mb-1">Unidad de Lote (Cajas 1, 2, 3, 5)</label>
+                                    <select id="calc-lote" onchange="recalculateBoxes()"
+                                        class="w-full px-3 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs font-mono text-white focus:outline-none focus:border-sky-500">
+                                        <option value="25">Múltiplos de 25 unid.</option>
+                                        <option value="50" selected>Múltiplos de 50 unid.</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-slate-400 mb-1">
+                                        Espacio Ocupado / Aire (<span id="calc-fill-label" class="text-sky-400 font-mono">75% / 25%</span>)
+                                    </label>
+                                    <input type="range" id="calc-fill-ratio" min="50" max="90" step="5" value="75" oninput="recalculateBoxes()"
+                                        class="w-full accent-sky-500 mt-2">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel derecho: Resultados por diseño de caja -->
+                        <div class="lg:col-span-7 space-y-4">
+                            <div class="bg-surface border border-borderSubtle rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+                                <div class="text-xs text-slate-300">
+                                    Pieza analizada: <strong id="calc-summary-piece" class="text-white">Bulón Ø 12.7 mm × 50.8 mm</strong>
+                                </div>
+                                <span id="calc-summary-vol" class="text-xs font-mono text-sky-400">Vol. unitario: 0.00 cm³</span>
+                            </div>
+
+                            <div id="calc-boxes-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- MÓDULO 2: ARCHIVOS PDF                            -->
+                <!-- ================================================= -->
+                <section id="mod-archivos" class="module-panel hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                                <i data-lucide="folder-open" class="w-5 h-5 text-indigo-400"></i>
+                                2) Repositorio de Archivos PDF
+                            </h3>
+                            <p class="text-xs text-slate-400">Carga planos PDF de artículos y envíalos directamente a la Calculadora.</p>
+                        </div>
+
+                        <label class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-semibold text-xs cursor-pointer transition">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>Subir Archivos PDF</span>
+                            <input type="file" id="repo-pdf-upload" accept=".pdf" multiple class="hidden" onchange="handleRepoPdfUpload(event)">
+                        </label>
+                    </div>
+
+                    <div class="bg-surface border border-borderSubtle rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="relative w-full sm:w-80">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="files-search-input" oninput="renderFilesTable()"
+                                placeholder="Buscar archivo o artículo..."
+                                class="w-full pl-10 pr-4 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <span id="files-count-badge" class="text-xs font-mono text-slate-400">0 archivos cargados</span>
+                    </div>
+
+                    <div class="bg-surface border border-borderSubtle rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-borderSubtle bg-[#0a0c10] text-[11px] font-mono text-slate-400 uppercase">
+                                        <th class="py-3 px-4">Archivo</th>
+                                        <th class="py-3 px-4">Artículo</th>
+                                        <th class="py-3 px-4">Medidas Detectadas</th>
+                                        <th class="py-3 px-4">Subido</th>
+                                        <th class="py-3 px-4 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="files-table-body" class="divide-y divide-borderSubtle text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- MÓDULO 3: CONVERSOR DE MEDICIONES                 -->
+                <!-- ================================================= -->
+                <section id="mod-mediciones" class="module-panel hidden space-y-6 fade-in">
+                    <div>
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="ruler" class="w-5 h-5 text-emerald-400"></i>
+                            3) Conversor de Mediciones (Milímetros ↔ Pulgadas)
+                        </h3>
+                        <p class="text-xs text-slate-400">Convierte entre milímetros y fracciones comerciales de pulgada (1/2", 9/16", 5/8", 3/4", etc.).</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Pulgadas a mm -->
+                        <div class="bg-surface border border-borderSubtle rounded-2xl p-5 space-y-4">
+                            <h4 class="text-sm font-bold text-white">Pulgadas (Fracción o Decimal) → Milímetros</h4>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1.5">Ingresa medida en pulgadas (ej: 5/8, 3/4, 9/16, 1 1/2)</label>
+                                <input type="text" id="conv-inch-input" value="5/8" oninput="convertInchToMm()"
+                                    class="w-full px-4 py-2.5 bg-canvas border border-borderSubtle rounded-xl text-sm font-mono text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div class="p-4 rounded-xl bg-canvas border border-borderSubtle flex items-center justify-between">
+                                <span class="text-xs text-slate-400">Resultado en milímetros:</span>
+                                <span id="conv-mm-output" class="text-lg font-mono font-bold text-emerald-400">15.88 mm</span>
+                            </div>
+                        </div>
+
+                        <!-- mm a Pulgadas -->
+                        <div class="bg-surface border border-borderSubtle rounded-2xl p-5 space-y-4">
+                            <h4 class="text-sm font-bold text-white">Milímetros → Pulgadas Comerciales</h4>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1.5">Ingresa medida en milímetros (mm)</label>
+                                <input type="number" id="conv-mm-input" value="19.05" step="0.01" oninput="convertMmToInch()"
+                                    class="w-full px-4 py-2.5 bg-canvas border border-borderSubtle rounded-xl text-sm font-mono text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div class="p-4 rounded-xl bg-canvas border border-borderSubtle flex items-center justify-between">
+                                <span class="text-xs text-slate-400">Equivalente en pulgadas:</span>
+                                <span id="conv-inch-output" class="text-lg font-mono font-bold text-sky-400">3/4" (0.7500")</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tabla rápida -->
+                    <div class="bg-surface border border-borderSubtle rounded-2xl p-5">
+                        <h4 class="text-xs font-mono uppercase text-slate-400 mb-3">Tabla Rápida de Referencia</h4>
+                        <div id="quick-fractions-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5"></div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- MÓDULO 4: PEDIDOS (HOJA DE CÁLCULO)               -->
+                <!-- ================================================= -->
+                <section id="mod-pedidos" class="module-panel hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                                <i data-lucide="table" class="w-5 h-5 text-amber-400"></i>
+                                4) Hoja de Cálculo de Pedidos
+                            </h3>
+                            <p class="text-xs text-slate-400">Solo el Administrador puede editar celdas y agregar filas; usuarios con permiso ingresan en modo lectura.</p>
+                        </div>
+
+                        <div id="pedidos-admin-actions" class="flex items-center gap-2">
+                            <button type="button" onclick="addPedidoRow()"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Agregar Fila</span>
+                            </button>
+                            <button type="button" onclick="exportPedidosCsv()"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface hover:bg-surfaceHover border border-borderSubtle text-xs text-slate-200 transition">
+                                <i data-lucide="download" class="w-4 h-4 text-amber-400"></i>
+                                <span>Exportar CSV</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="pedidos-readonly-banner" class="hidden p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs flex items-center gap-2.5">
+                        <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+                        <span><strong>Modo Solo Lectura:</strong> Tienes acceso para consultar la planilla, pero únicamente un Administrador puede modificarla.</span>
+                    </div>
+
+                    <div id="pedidos-denied-banner" class="hidden p-6 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs text-center">
+                        No tienes permisos habilitados para visualizar la hoja de pedidos.
+                    </div>
+
+                    <div id="pedidos-sheet-wrapper" class="bg-surface border border-borderSubtle rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-borderSubtle bg-[#0a0c10] text-[11px] font-mono text-slate-400 uppercase">
+                                        <th class="py-3 px-4 w-24">N° Pedido</th>
+                                        <th class="py-3 px-4">Cliente / Destino</th>
+                                        <th class="py-3 px-4">Artículo y Medida</th>
+                                        <th class="py-3 px-4 w-28">Cantidad</th>
+                                        <th class="py-3 px-4 w-36">Caja Asignada</th>
+                                        <th class="py-3 px-4 w-36">Estado</th>
+                                        <th class="py-3 px-4 w-16 text-right"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pedidos-table-body" class="divide-y divide-borderSubtle text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- MÓDULO 5: GESTIÓN DE USUARIOS Y PERMISOS          -->
+                <!-- ================================================= -->
+                <section id="mod-usuarios" class="module-panel hidden space-y-6 fade-in">
+                    <div>
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="users" class="w-5 h-5 text-purple-400"></i>
+                            5) Gestión de Usuarios, Roles y Permisos
+                        </h3>
+                        <p class="text-xs text-slate-400">Crea nuevos usuarios (rol Administrador por defecto) y define sus permisos de acceso.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Formulario crear usuario -->
+                        <div class="lg:col-span-5 bg-surface border border-borderSubtle rounded-2xl p-5">
+                            <h4 class="text-sm font-bold text-white mb-4">Registrar Nuevo Usuario</h4>
+                            <form id="create-user-form" class="space-y-3">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Nombre de Usuario</label>
+                                    <input type="text" id="new-user-name" required placeholder="Ej: Operador1"
+                                        class="w-full px-3.5 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs text-white focus:outline-none focus:border-purple-500">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs text-slate-400 mb-1">ID Usuario</label>
+                                        <input type="text" id="new-user-id" required placeholder="0002"
+                                            class="w-full px-3.5 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs font-mono text-white focus:outline-none focus:border-purple-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-slate-400 mb-1">DNI</label>
+                                        <input type="text" id="new-user-dni" required placeholder="35123456"
+                                            class="w-full px-3.5 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs font-mono text-white focus:outline-none focus:border-purple-500">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs text-slate-400 mb-1">Contraseña Inicial</label>
+                                        <input type="password" id="new-user-pass" required placeholder="••••••"
+                                            class="w-full px-3.5 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs text-white focus:outline-none focus:border-purple-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-slate-400 mb-1">Rol</label>
+                                        <select id="new-user-role" onchange="presetRolePermissions()"
+                                            class="w-full px-3.5 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs text-white focus:outline-none focus:border-purple-500">
+                                            <option value="Administrador" selected>Administrador</option>
+                                            <option value="Supervisor">Supervisor</option>
+                                            <option value="Operador">Operador</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="pt-2 border-t border-borderSubtle space-y-2">
+                                    <span class="block text-[11px] font-mono uppercase text-slate-400">Permisos Habilitados</span>
+                                    <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                        <input type="checkbox" id="perm-view-pedidos" checked class="rounded accent-purple-500">
+                                        <span>Entrar a ver Pedidos</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                        <input type="checkbox" id="perm-edit-pedidos" checked class="rounded accent-purple-500">
+                                        <span>Editar Pedidos (Solo Administrador)</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                        <input type="checkbox" id="perm-upload-files" checked class="rounded accent-purple-500">
+                                        <span>Subir archivos PDF</span>
+                                    </label>
+                                </div>
+
+                                <button type="submit"
+                                    class="w-full py-2.5 px-4 bg-purple-500 hover:bg-purple-400 text-slate-950 font-semibold rounded-xl text-xs transition mt-2">
+                                    Crear Usuario
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Lista de usuarios -->
+                        <div class="lg:col-span-7 bg-surface border border-borderSubtle rounded-2xl overflow-hidden">
+                            <div class="p-4 border-b border-borderSubtle bg-[#0d1016] flex items-center justify-between">
+                                <h4 class="text-sm font-bold text-white">Usuarios Registrados</h4>
+                                <span id="users-count-badge" class="text-xs font-mono text-slate-400">1 usuario</span>
+                            </div>
+                            <div id="users-list-container" class="divide-y divide-borderSubtle"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================================================= -->
+                <!-- MÓDULO 6: ADMINISTRACIÓN (AUDITORÍA DEL DÍA)      -->
+                <!-- ================================================= -->
+                <section id="mod-administracion" class="module-panel hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                                <i data-lucide="activity" class="w-5 h-5 text-rose-400"></i>
+                                6) Administración y Registro de Actividad
+                            </h3>
+                            <p class="text-xs text-slate-400">Bitácora cronológica en tiempo real de todas las acciones realizadas en el sistema.</p>
+                        </div>
+                        <button type="button" onclick="openResetSystemModal()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-medium transition">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            <span>Restablecer Sistema Limpio</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-surface border border-borderSubtle rounded-2xl overflow-hidden">
+                        <div class="p-4 border-b border-borderSubtle bg-[#0a0c10] flex items-center justify-between">
+                            <span class="text-xs font-mono text-slate-300">EVENTOS REGISTRADOS</span>
+                            <span id="audit-count-badge" class="text-xs font-mono text-slate-400">0 eventos</span>
+                        </div>
+                        <div id="audit-log-container" class="divide-y divide-borderSubtle max-h-[28rem] overflow-y-auto"></div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: CAMBIO DE CONTRASEÑA CON DOBLE VERIFICACIÓN      -->
+    <!-- ========================================================= -->
+    <div id="change-password-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-surface border border-borderSubtle rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl fade-in">
+            <div class="flex items-center justify-between">
+                <h4 class="text-base font-bold text-white flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-5 h-5 text-sky-400"></i>
+                    <span>Cambiar Contraseña</span>
+                </h4>
+                <button type="button" onclick="closeChangePasswordModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Paso 1: Formulario -->
+            <form id="change-password-form" class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Contraseña Actual</label>
+                    <input type="password" id="cp-old-pass" required
+                        class="w-full px-3.5 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs text-white focus:outline-none focus:border-sky-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Nueva Contraseña</label>
+                    <input type="password" id="cp-new-pass-1" required
+                        class="w-full px-3.5 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs text-white focus:outline-none focus:border-sky-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Repetir Nueva Contraseña</label>
+                    <input type="password" id="cp-new-pass-2" required
+                        class="w-full px-3.5 py-2 bg-canvas border border-borderSubtle rounded-xl text-xs text-white focus:outline-none focus:border-sky-500">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeChangePasswordModal()"
+                        class="px-4 py-2 rounded-xl bg-canvas border border-borderSubtle text-xs text-slate-300 hover:bg-surfaceHover">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                        class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs">
+                        Continuar
+                    </button>
+                </div>
+            </form>
+
+            <!-- Paso 2: Confirmación final -->
+            <div id="cp-confirm-step" class="hidden space-y-4 pt-2 border-t border-borderSubtle">
+                <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
+                    ¿Confirmas el cambio de contraseña para tu usuario? Deberás utilizar la nueva contraseña en tu próximo ingreso.
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="cancelPasswordConfirmStep()"
+                        class="px-4 py-2 rounded-xl bg-canvas border border-borderSubtle text-xs text-slate-300 hover:bg-surfaceHover">
+                        Volver atrás
+                    </button>
+                    <button type="button" onclick="executePasswordChange()"
+                        class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs">
+                        Sí, confirmar cambio
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: CONFIRMACIÓN ELIMINAR USUARIO                    -->
+    <!-- ========================================================= -->
+    <div id="delete-user-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-surface border border-borderSubtle rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <h4 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="user-x" class="w-5 h-5 text-rose-400"></i>
+                <span>Eliminar Usuario</span>
+            </h4>
+            <p id="delete-user-modal-text" class="text-xs text-slate-300 leading-relaxed">
+                ¿Confirmas que deseas eliminar este usuario?
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeDeleteUserModal()"
+                    class="px-4 py-2 rounded-xl bg-canvas border border-borderSubtle text-xs text-slate-300 hover:bg-surfaceHover">
+                    Cancelar
+                </button>
+                <button type="button" onclick="confirmDeleteUser()"
+                    class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-semibold text-xs">
+                    Sí, eliminar usuario
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: CONFIRMACIÓN RESTABLECER SISTEMA                 -->
+    <!-- ========================================================= -->
+    <div id="reset-system-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-surface border border-borderSubtle rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <h4 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400"></i>
+                <span>Restablecer Sistema Limpio</span>
+            </h4>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Se borrarán todos los archivos, pedidos, registros y usuarios adicionales, dejando únicamente al usuario <strong>Admin (0001)</strong>.
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="document.getElementById('reset-system-modal').classList.add('hidden')"
+                    class="px-4 py-2 rounded-xl bg-canvas border border-borderSubtle text-xs text-slate-300">
+                    Cancelar
+                </button>
+                <button type="button" onclick="confirmFactoryReset()"
+                    class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-semibold text-xs">
+                    Sí, dejar todo limpio
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LÓGICA DE LA APLICACIÓN (JAVASCRIPT)                      -->
+    <!-- ========================================================= -->
+    <script>
+        // Configuración PDF.js
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        const STORAGE_KEY = 'gestion_deposito_clean_v1';
+
+        const DEFAULT_ADMIN = {
+            id: '0001',
+            dni: '0001',
+            name: 'Admin',
+            password: '123456',
+            role: 'Administrador',
+            perms: {
+                viewPedidos: true,
+                editPedidos: true,
+                uploadFiles: true
+            }
+        };
+
+        let usersDB = [];
+        let filesDB = [];
+        let pedidosDB = [];
+        let auditLogs = [];
+        let currentUser = null;
+        let loginTimestamp = null;
+        let pendingNewPassword = '';
+        let pendingDeleteUserId = null;
+
+        // =========================================================
+        // 1. PERSISTENCIA EN LOCALSTORAGE
+        // =========================================================
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    usersDB = Array.isArray(parsed.usersDB) && parsed.usersDB.length > 0 ? parsed.usersDB : [JSON.parse(JSON.stringify(DEFAULT_ADMIN))];
+                    filesDB = Array.isArray(parsed.filesDB) ? parsed.filesDB : [];
+                    pedidosDB = Array.isArray(parsed.pedidosDB) ? parsed.pedidosDB : [];
+                    auditLogs = Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [];
+                } else {
+                    usersDB = [JSON.parse(JSON.stringify(DEFAULT_ADMIN))];
+                    filesDB = [];
+                    pedidosDB = [];
+                    auditLogs = [];
+                    saveState();
+                }
+            } catch (err) {
+                usersDB = [JSON.parse(JSON.stringify(DEFAULT_ADMIN))];
+                filesDB = [];
+                pedidosDB = [];
+                auditLogs = [];
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    usersDB,
+                    filesDB,
+                    pedidosDB,
+                    auditLogs
+                }));
+            } catch (err) {
+                console.error('Error guardando estado:', err);
+            }
+        }
+
+        // =========================================================
+        // 2. UTILIDADES UI & AUDITORÍA
+        // =========================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'border-emerald-500/40 bg-[#0b1713] text-emerald-300',
+                error: 'border-rose-500/40 bg-[#1a0c10] text-rose-300',
+                warning: 'border-amber-500/40 bg-[#1a140a] text-amber-300',
+                info: 'border-sky-500/40 bg-[#0b131d] text-sky-300'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto p-3.5 rounded-xl border ${colors[type] || colors.info} shadow-xl text-xs font-medium fade-in`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => el.remove(), 260);
+            }, 3200);
+        }
+
+        function getFormattedTime(dateObj = new Date()) {
+            return dateObj.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        function getFormattedDateTime(dateObj = new Date()) {
+            return `${dateObj.toLocaleDateString('es-AR')} ${getFormattedTime(dateObj)}`;
+        }
+
+        function logAction(moduleName, description) {
+            if (!currentUser) return;
+            auditLogs.unshift({
+                id: Date.now() + Math.random(),
+                time: getFormattedDateTime(),
+                user: currentUser.name,
+                userId: currentUser.id,
+                module: moduleName,
+                description
+            });
+            saveState();
+            renderAuditLogs();
+        }
+
+        // =========================================================
+        // 3. AUTENTICACIÓN Y NAVEGACIÓN EXCLUSIVA
+        // =========================================================
+        function fillDefaultAdmin() {
+            document.getElementById('login-identifier').value = 'Admin';
+            document.getElementById('login-password').value = '123456';
+        }
+
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const identifier = document.getElementById('login-identifier').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+
+            const found = usersDB.find(u =>
+                (u.name.toLowerCase() === identifier || u.id.toLowerCase() === identifier || u.dni.toLowerCase() === identifier) &&
+                u.password === password
+            );
+
+            if (!found) {
+                showToast('Usuario/ID/DNI o contraseña incorrectos.', 'error');
+                return;
+            }
+
+            currentUser = found;
+            loginTimestamp = getFormattedTime();
+
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            document.getElementById('app-shell').classList.add('flex');
+
+            // Actualizar datos en bienvenida y menú
+            document.getElementById('welcome-user-name').textContent = currentUser.name;
+            document.getElementById('welcome-card-user').textContent = currentUser.name;
+            document.getElementById('welcome-card-id').textContent = `${currentUser.id} / ${currentUser.dni}`;
+            document.getElementById('welcome-card-time').textContent = loginTimestamp;
+            document.getElementById('welcome-card-role').textContent = `Rol: ${currentUser.role}`;
+
+            document.getElementById('dropdown-user-name').textContent = currentUser.name;
+            document.getElementById('dropdown-user-meta').textContent = `ID: ${currentUser.id} • ${currentUser.role}`;
+
+            goHome();
+            logAction('Sesión', `Ingresó al sistema a las ${loginTimestamp}`);
+            showToast(`Bienvenido ${currentUser.name}`, 'success');
+        });
+
+        function logout() {
+            if (currentUser) {
+                logAction('Sesión', `Cerró sesión a las ${getFormattedTime()}`);
+            }
+            currentUser = null;
+            closeTopMenu();
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('flex');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
+        }
+
+        function toggleTopMenu() {
+            const dropdown = document.getElementById('top-menu-dropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        function closeTopMenu() {
+            document.getElementById('top-menu-dropdown').classList.add('hidden');
+        }
+
+        document.addEventListener('click', function(e) {
+            const wrapper = document.getElementById('top-menu-wrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                closeTopMenu();
+            }
+        });
+
+        function goHome() {
+            closeTopMenu();
+            document.getElementById('modules-container').classList.add('hidden');
+            document.querySelectorAll('.module-panel').forEach(panel => panel.classList.add('hidden'));
+            document.getElementById('welcome-view').classList.remove('hidden');
+            document.getElementById('header-active-section').textContent = 'Panel de Bienvenida';
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openModule(moduleId, titleLabel) {
+            closeTopMenu();
+            document.getElementById('welcome-view').classList.add('hidden');
+            document.getElementById('modules-container').classList.remove('hidden');
+
+            document.querySelectorAll('.module-panel').forEach(panel => {
+                if (panel.id === moduleId) {
+                    panel.classList.remove('hidden');
+                } else {
+                    panel.classList.add('hidden');
+                }
+            });
+
+            document.getElementById('header-active-section').textContent = titleLabel;
+            document.getElementById('breadcrumb-module-title').textContent = titleLabel;
+
+            if (moduleId === 'mod-calculadora') recalculateBoxes();
+            if (moduleId === 'mod-archivos') renderFilesTable();
+            if (moduleId === 'mod-mediciones') {
+                convertInchToMm();
+                convertMmToInch();
+                renderQuickFractions();
+            }
+            if (moduleId === 'mod-pedidos') renderPedidosSheet();
+            if (moduleId === 'mod-usuarios') renderUsersList();
+            if (moduleId === 'mod-administracion') renderAuditLogs();
+
+            logAction('Navegación', `Ingresó a ${titleLabel}`);
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // =========================================================
+        // 4. CAMBIO DE CONTRASEÑA CON DOBLE VERIFICACIÓN
+        // =========================================================
+        function openChangePasswordModal() {
+            closeTopMenu();
+            document.getElementById('cp-old-pass').value = '';
+            document.getElementById('cp-new-pass-1').value = '';
+            document.getElementById('cp-new-pass-2').value = '';
+            document.getElementById('change-password-form').classList.remove('hidden');
+            document.getElementById('cp-confirm-step').classList.add('hidden');
+            pendingNewPassword = '';
+            document.getElementById('change-password-modal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById('change-password-modal').classList.add('hidden');
+            pendingNewPassword = '';
+        }
+
+        document.getElementById('change-password-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const oldPass = document.getElementById('cp-old-pass').value;
+            const newPass1 = document.getElementById('cp-new-pass-1').value;
+            const newPass2 = document.getElementById('cp-new-pass-2').value;
+
+            if (oldPass !== currentUser.password) {
+                showToast('La contraseña actual ingresada es incorrecta.', 'error');
+                return;
+            }
+            if (newPass1.length < 4) {
+                showToast('La nueva contraseña debe tener al menos 4 caracteres.', 'warning');
+                return;
+            }
+            if (newPass1 !== newPass2) {
+                showToast('Las dos contraseñas nuevas no coinciden.', 'error');
+                return;
+            }
+            if (newPass1 === oldPass) {
+                showToast('La nueva contraseña debe ser diferente a la actual.', 'warning');
+                return;
+            }
+
+            pendingNewPassword = newPass1;
+            document.getElementById('change-password-form').classList.add('hidden');
+            document.getElementById('cp-confirm-step').classList.remove('hidden');
+        });
+
+        function cancelPasswordConfirmStep() {
+            document.getElementById('cp-confirm-step').classList.add('hidden');
+            document.getElementById('change-password-form').classList.remove('hidden');
+        }
+
+        function executePasswordChange() {
+            if (!currentUser || !pendingNewPassword) return;
+            const userRecord = usersDB.find(u => u.id === currentUser.id);
+            if (userRecord) {
+                userRecord.password = pendingNewPassword;
+                currentUser.password = pendingNewPassword;
+                saveState();
+                logAction('Seguridad', 'Actualizó su contraseña de ingreso');
+                showToast('Contraseña actualizada correctamente.', 'success');
+            }
+            closeChangePasswordModal();
+        }
+
+        // =========================================================
+        // 5. MÓDULO 1: CALCULADORA DE CAJAS E INTERPRETACIÓN PDF
+        // =========================================================
+        const BOX_DESIGNS = [
+            { id: 'c1', name: 'Caja 1', dims: '150 × 100 × 80 mm', volumeCm3: 1200, normalizeBatch: true },
+            { id: 'c2', name: 'Caja 2', dims: '220 × 150 × 110 mm', volumeCm3: 3630, normalizeBatch: true },
+            { id: 'c3', name: 'Caja 3', dims: '300 × 200 × 150 mm', volumeCm3: 9000, normalizeBatch: true },
+            { id: 'c5', name: 'Caja 5', dims: '400 × 300 × 220 mm', volumeCm3: 26400, normalizeBatch: true },
+            { id: 'cc', name: 'Caja Contenedora', dims: '600 × 400 × 350 mm', volumeCm3: 84000, normalizeBatch: false },
+            { id: 'cd', name: 'Caja Dormant', dims: '800 × 600 × 500 mm', volumeCm3: 240000, normalizeBatch: false }
+        ];
+
+        function parseDimensionsFromText(text, fallbackName = '') {
+            const combined = `${fallbackName} ${text}`.toLowerCase();
+            let tipo = 'Bulón';
+            if (combined.includes('esparrago') || combined.includes('espárrago')) tipo = 'Espárrago';
+            else if (combined.includes('tuerca')) tipo = 'Tuerca';
+
+            let diametro = 12.7;
+            let largo = 50.8;
+
+            const metricMatch = combined.match(/m(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i);
+            const inchMatch = combined.match(/(\d+\/\d+)\s*[x×]\s*(\d+(?:\/\d+)?)/i);
+
+            if (metricMatch) {
+                diametro = parseFloat(metricMatch[1].replace(',', '.'));
+                largo = parseFloat(metricMatch[2].replace(',', '.'));
+            } else if (inchMatch) {
+                diametro = parseFractionToInches(inchMatch[1]) * 25.4;
+                largo = parseFractionToInches(inchMatch[2]) * 25.4;
+            }
+
+            return {
+                tipo,
+                diametro: Number(diametro.toFixed(2)),
+                largo: Number(largo.toFixed(2))
+            };
+        }
+
+        async function extractTextFromPdfFile(file) {
+            try {
+                if (!window.pdfjsLib) return '';
+                const buffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+                let text = '';
+                const maxPages = Math.min(pdf.numPages, 3);
+                for (let i = 1; i <= maxPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const content = await page.getTextContent();
+                    text += ' ' + content.items.map(it => it.str).join(' ');
+                }
+                return text;
+            } catch (err) {
+                return '';
+            }
+        }
+
+        async function handleCalcPdfUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            document.getElementById('calc-pdf-filename').textContent = file.name;
+            const extractedText = await extractTextFromPdfFile(file);
+            const parsed = parseDimensionsFromText(extractedText, file.name);
+
+            document.getElementById('calc-tipo').value = parsed.tipo;
+            document.getElementById('calc-diametro').value = parsed.diametro;
+            document.getElementById('calc-largo').value = parsed.largo;
+
+            recalculateBoxes();
+            logAction('Calculadora', `Interpretó plano PDF "${file.name}" (${parsed.tipo} Ø ${parsed.diametro}×${parsed.largo} mm)`);
+            showToast(`PDF "${file.name}" interpretado`, 'success');
+        }
+
+        function recalculateBoxes() {
+            const tipo = document.getElementById('calc-tipo').value;
+            const d = Math.max(1, parseFloat(document.getElementById('calc-diametro').value) || 10);
+            const l = Math.max(1, parseFloat(document.getElementById('calc-largo').value) || 30);
+            const batchSize = parseInt(document.getElementById('calc-lote').value, 10) || 50;
+            const fillPct = parseInt(document.getElementById('calc-fill-ratio').value, 10) || 75;
+            const airPct = 100 - fillPct;
+
+            document.getElementById('calc-fill-label').textContent = `${fillPct}% / ${airPct}%`;
+            document.getElementById('calc-summary-piece').textContent = `${tipo} Ø ${d} mm × ${l} mm`;
+
+            // Volumen envolvente con factor de empaquetamiento hexagonal
+            const effectiveFactor = tipo === 'Tuerca' ? 1.35 : 1.25;
+            const pieceVolCm3 = ((d * d * l) / 1000) * effectiveFactor;
+            document.getElementById('calc-summary-vol').textContent = `Vol. envolvente: ${pieceVolCm3.toFixed(2)} cm³`;
+
+            const grid = document.getElementById('calc-boxes-grid');
+            grid.innerHTML = '';
+
+            BOX_DESIGNS.forEach(box => {
+                const usableVol = box.volumeCm3 * (fillPct / 100);
+                const rawUnits = Math.floor(usableVol / pieceVolCm3);
+                const finalUnits = box.normalizeBatch
+                    ? Math.floor(rawUnits / batchSize) * batchSize
+                    : rawUnits;
+
+                const card = document.createElement('div');
+                card.className = 'bg-surface border border-borderSubtle rounded-2xl p-4 flex flex-col justify-between';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-white text-sm">${box.name}</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-canvas border border-borderSubtle text-slate-400">
+                                ${box.normalizeBatch ? `Lote ×${batchSize}` : 'Libre'}
+                            </span>
+                        </div>
+                        <p class="text-[11px] font-mono text-slate-500 mt-0.5">${box.dims}</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-borderSubtle flex items-baseline justify-between">
+                        <span class="text-xs text-slate-400">Capacidad segura:</span>
+                        <span class="text-xl font-mono font-bold ${finalUnits > 0 ? 'text-sky-400' : 'text-slate-600'}">
+                            ${finalUnits.toLocaleString('es-AR')} <span class="text-xs font-normal text-slate-400">un.</span>
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // =========================================================
+        // 6. MÓDULO 2: ARCHIVOS PDF
+        // =========================================================
+        async function handleRepoPdfUpload(event) {
+            if (currentUser && currentUser.perms && !currentUser.perms.uploadFiles) {
+                showToast('No tienes permiso para subir archivos PDF.', 'error');
+                return;
+            }
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+
+            for (const f of files) {
+                const text = await extractTextFromPdfFile(f);
+                const parsed = parseDimensionsFromText(text, f.name);
+                filesDB.unshift({
+                    id: 'PDF-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+                    name: f.name,
+                    tipo: parsed.tipo,
+                    diametro: parsed.diametro,
+                    largo: parsed.largo,
+                    uploadedAt: getFormattedDateTime(),
+                    uploadedBy: currentUser ? currentUser.name : 'Sistema'
+                });
+            }
+
+            saveState();
+            renderFilesTable();
+            logAction('Archivos', `Subió ${files.length} archivo(s) PDF al repositorio`);
+            showToast(`${files.length} archivo(s) PDF agregados.`, 'success');
+            event.target.value = '';
+        }
+
+        function renderFilesTable() {
+            const query = (document.getElementById('files-search-input').value || '').toLowerCase();
+            const tbody = document.getElementById('files-table-body');
+            const filtered = filesDB.filter(f =>
+                f.name.toLowerCase().includes(query) || f.tipo.toLowerCase().includes(query)
+            );
+
+            document.getElementById('files-count-badge').textContent = `${filesDB.length} archivo${filesDB.length === 1 ? '' : 's'} cargado${filesDB.length === 1 ? '' : 's'}`;
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-10 px-4 text-center text-slate-500 text-xs">
+                            No hay archivos PDF cargados todavía. Utiliza el botón "Subir Archivos PDF".
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filtered.forEach(file => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-surfaceHover/50 transition';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-medium text-white">${file.name}</td>
+                    <td class="py-3 px-4 text-slate-300">${file.tipo}</td>
+                    <td class="py-3 px-4 font-mono text-sky-400">Ø ${file.diametro} × ${file.largo} mm</td>
+                    <td class="py-3 px-4 font-mono text-slate-400">${file.uploadedAt}</td>
+                    <td class="py-3 px-4 text-right">
+                        <button type="button" onclick="sendFileToCalculator('${file.id}')"
+                            class="px-3 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-400 font-medium transition">
+                            Calcular Cajas
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function sendFileToCalculator(fileId) {
+            const file = filesDB.find(f => f.id === fileId);
+            if (!file) return;
+            openModule('mod-calculadora', '1) Calculadora de Cubaje');
+            document.getElementById('calc-pdf-filename').textContent = file.name;
+            document.getElementById('calc-tipo').value = file.tipo;
+            document.getElementById('calc-diametro').value = file.diametro;
+            document.getElementById('calc-largo').value = file.largo;
+            recalculateBoxes();
+            logAction('Archivos', `Abrió "${file.name}" en la Calculadora`);
+        }
+
+        // =========================================================
+        // 7. MÓDULO 3: CONVERSOR DE MEDICIONES
+        // =========================================================
+        const COMMON_FRACTIONS = [
+            '1/8', '3/16', '1/4', '5/16', '3/8', '7/16',
+            '1/2', '9/16', '5/8', '3/4', '7/8', '1'
+        ];
+
+        function parseFractionToInches(str) {
+            const clean = String(str).replace(/"/g, '').trim();
+            if (!clean) return NaN;
+            const parts = clean.split(/\s+/);
+            let total = 0;
+            for (const part of parts) {
+                if (part.includes('/')) {
+                    const [num, den] = part.split('/').map(Number);
+                    if (!den || isNaN(num) || isNaN(den)) return NaN;
+                    total += num / den;
+                } else {
+                    const val = parseFloat(part.replace(',', '.'));
+                    if (isNaN(val)) return NaN;
+                    total += val;
+                }
+            }
+            return total;
+        }
+
+        function decimalToNearestFraction(inches) {
+            const whole = Math.floor(inches);
+            const rem = inches - whole;
+            const den = 16;
+            const num = Math.round(rem * den);
+            if (num === 0) return `${whole}"`;
+            if (num === den) return `${whole + 1}"`;
+            const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+            const div = gcd(num, den);
+            const frac = `${num / div}/${den / div}"`;
+            return whole > 0 ? `${whole} ${frac}` : frac;
+        }
+
+        function convertInchToMm() {
+            const raw = document.getElementById('conv-inch-input').value;
+            const inches = parseFractionToInches(raw);
+            const out = document.getElementById('conv-mm-output');
+            if (isNaN(inches) || inches < 0) {
+                out.textContent = 'Formato inválido';
+                return;
+            }
+            out.textContent = `${(inches * 25.4).toFixed(2)} mm`;
+        }
+
+        function convertMmToInch() {
+            const mm = parseFloat(document.getElementById('conv-mm-input').value);
+            const out = document.getElementById('conv-inch-output');
+            if (isNaN(mm) || mm < 0) {
+                out.textContent = '0"';
+                return;
+            }
+            const inches = mm / 25.4;
+            out.textContent = `${decimalToNearestFraction(inches)} (${inches.toFixed(4)}")`;
+        }
+
+        function renderQuickFractions() {
+            const grid = document.getElementById('quick-fractions-grid');
+            grid.innerHTML = '';
+            COMMON_FRACTIONS.forEach(frac => {
+                const mm = (parseFractionToInches(frac) * 25.4).toFixed(2);
+                const div = document.createElement('div');
+                div.className = 'p-2.5 rounded-xl bg-canvas border border-borderSubtle flex items-center justify-between text-xs font-mono';
+                div.innerHTML = `<span class="text-sky-400 font-bold">${frac}"</span><span class="text-slate-300">${mm} mm</span>`;
+                grid.appendChild(div);
+            });
+        }
+
+        // =========================================================
+        // 8. MÓDULO 4: PEDIDOS (HOJA DE CÁLCULO)
+        // =========================================================
+        function renderPedidosSheet() {
+            const canView = currentUser && currentUser.perms && currentUser.perms.viewPedidos;
+            const isAdmin = currentUser && currentUser.role === 'Administrador' && currentUser.perms && currentUser.perms.editPedidos;
+
+            const adminActions = document.getElementById('pedidos-admin-actions');
+            const readonlyBanner = document.getElementById('pedidos-readonly-banner');
+            const deniedBanner = document.getElementById('pedidos-denied-banner');
+            const sheetWrapper = document.getElementById('pedidos-sheet-wrapper');
+
+            if (!canView && !isAdmin) {
+                adminActions.classList.add('hidden');
+                readonlyBanner.classList.add('hidden');
+                sheetWrapper.classList.add('hidden');
+                deniedBanner.classList.remove('hidden');
+                return;
+            }
+
+            deniedBanner.classList.add('hidden');
+            sheetWrapper.classList.remove('hidden');
+
+            if (isAdmin) {
+                adminActions.classList.remove('hidden');
+                readonlyBanner.classList.add('hidden');
+            } else {
+                adminActions.classList.add('hidden');
+                readonlyBanner.classList.remove('hidden');
+            }
+
+            const tbody = document.getElementById('pedidos-table-body');
+            tbody.innerHTML = '';
+
+            if (pedidosDB.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-10 px-4 text-center text-slate-500 text-xs">
+                            La planilla de pedidos está vacía. ${isAdmin ? 'Haz clic en "Agregar Fila" para cargar un pedido.' : ''}
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            pedidosDB.forEach((row, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-surfaceHover/40 transition';
+                if (isAdmin) {
+                    tr.innerHTML = `
+                        <td class="py-2 px-3"><input type="text" value="${row.code}" onchange="updatePedidoCell(${idx}, 'code', this.value)" class="w-full bg-canvas border border-borderSubtle rounded-lg px-2 py-1 font-mono text-white"></td>
+                        <td class="py-2 px-3"><input type="text" value="${row.client}" onchange="updatePedidoCell(${idx}, 'client', this.value)" class="w-full bg-canvas border border-borderSubtle rounded-lg px-2 py-1 text-white"></td>
+                        <td class="py-2 px-3"><input type="text" value="${row.item}" onchange="updatePedidoCell(${idx}, 'item', this.value)" class="w-full bg-canvas border border-borderSubtle rounded-lg px-2 py-1 text-white"></td>
+                        <td class="py-2 px-3"><input type="number" value="${row.qty}" onchange="updatePedidoCell(${idx}, 'qty', this.value)" class="w-full bg-canvas border border-borderSubtle rounded-lg px-2 py-1 font-mono text-white"></td>
+                        <td class="py-2 px-3">
+                            <select onchange="updatePedidoCell(${idx}, 'box', this.value)" class="w-full bg-canvas border border-borderSubtle rounded-lg px-2 py-1 text-white">
+                                ${['Caja 1', 'Caja 2', 'Caja 3', 'Caja 5', 'Caja Contenedora', 'Caja Dormant'].map(b => `<option value="${b}" ${row.box === b ? 'selected' : ''}>${b}</option>`).join('')}
+                            </select>
+                        </td>
+                        <td class="py-2 px-3">
+                            <select onchange="updatePedidoCell(${idx}, 'status', this.value)" class="w-full bg-canvas border border-borderSubtle rounded-lg px-2 py-1 text-white">
+                                ${['Pendiente', 'En Preparación', 'Despachado'].map(s => `<option value="${s}" ${row.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                            </select>
+                        </td>
+                        <td class="py-2 px-3 text-right">
+                            <button type="button" onclick="deletePedidoRow(${idx})" class="text-rose-400 hover:text-rose-300 p-1">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    `;
+                } else {
+                    tr.innerHTML = `
+                        <td class="py-3 px-4 font-mono text-slate-300">${row.code}</td>
+                        <td class="py-3 px-4 text-white">${row.client}</td>
+                        <td class="py-3 px-4 text-slate-300">${row.item}</td>
+                        <td class="py-3 px-4 font-mono text-sky-400">${row.qty}</td>
+                        <td class="py-3 px-4 text-slate-300">${row.box}</td>
+                        <td class="py-3 px-4 text-amber-300">${row.status}</td>
+                        <td class="py-3 px-4"></td>
+                    `;
+                }
+                tbody.appendChild(tr);
+            });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function addPedidoRow() {
+            const nextNum = String(pedidosDB.length + 1).padStart(4, '0');
+            pedidosDB.push({
+                code: `PED-${nextNum}`,
+                client: '',
+                item: '',
+                qty: 50,
+                box: 'Caja 2',
+                status: 'Pendiente'
+            });
+            saveState();
+            renderPedidosSheet();
+            logAction('Pedidos', `Agregó la fila PED-${nextNum} a la hoja de pedidos`);
+        }
+
+        function updatePedidoCell(index, field, value) {
+            if (!pedidosDB[index]) return;
+            pedidosDB[index][field] = value;
+            saveState();
+            logAction('Pedidos', `Editó campo "${field}" en ${pedidosDB[index].code}`);
+        }
+
+        function deletePedidoRow(index) {
+            const removed = pedidosDB.splice(index, 1)[0];
+            saveState();
+            renderPedidosSheet();
+            if (removed) logAction('Pedidos', `Eliminó el pedido ${removed.code}`);
+        }
+
+        function exportPedidosCsv() {
+            if (pedidosDB.length === 0) {
+                showToast('No hay pedidos para exportar.', 'warning');
+                return;
+            }
+            const headers = ['Pedido', 'Cliente', 'Articulo', 'Cantidad', 'Caja', 'Estado'];
+            const rows = pedidosDB.map(r => [r.code, r.client, r.item, r.qty, r.box, r.status].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `pedidos_deposito_${Date.now()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            logAction('Pedidos', 'Exportó la hoja de pedidos a CSV');
+        }
+
+        // =========================================================
+        // 9. MÓDULO 5: GESTIÓN DE USUARIOS Y PERMISOS
+        // =========================================================
+        function presetRolePermissions() {
+            const role = document.getElementById('new-user-role').value;
+            const isAdmin = role === 'Administrador';
+            const isSup = role === 'Supervisor';
+            document.getElementById('perm-view-pedidos').checked = true;
+            document.getElementById('perm-edit-pedidos').checked = isAdmin;
+            document.getElementById('perm-upload-files').checked = isAdmin || isSup;
+        }
+
+        document.getElementById('create-user-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-user-name').value.trim();
+            const id = document.getElementById('new-user-id').value.trim();
+            const dni = document.getElementById('new-user-dni').value.trim();
+            const password = document.getElementById('new-user-pass').value;
+            const role = document.getElementById('new-user-role').value;
+
+            if (usersDB.some(u => u.id === id || u.dni === dni || u.name.toLowerCase() === name.toLowerCase())) {
+                showToast('Ya existe un usuario con ese Nombre, ID o DNI.', 'error');
+                return;
+            }
+
+            usersDB.push({
+                id,
+                dni,
+                name,
+                password,
+                role,
+                perms: {
+                    viewPedidos: document.getElementById('perm-view-pedidos').checked,
+                    editPedidos: document.getElementById('perm-edit-pedidos').checked,
+                    uploadFiles: document.getElementById('perm-upload-files').checked
+                }
+            });
+
+            saveState();
+            renderUsersList();
+            document.getElementById('create-user-form').reset();
+            document.getElementById('new-user-role').value = 'Administrador';
+            presetRolePermissions();
+
+            logAction('Usuarios', `Creó al usuario "${name}" (ID: ${id}, DNI: ${dni}) con rol ${role}`);
+            showToast(`Usuario ${name} creado con éxito.`, 'success');
+        });
+
+        function openDeleteUserModal(userId) {
+            if (userId === '0001') {
+                showToast('El Administrador principal (0001) no puede eliminarse.', 'warning');
+                return;
+            }
+            if (currentUser && userId === currentUser.id) {
+                showToast('No puedes eliminar tu propio usuario activo.', 'warning');
+                return;
+            }
+            const target = usersDB.find(u => u.id === userId);
+            if (!target) return;
+
+            pendingDeleteUserId = userId;
+            document.getElementById('delete-user-modal-text').innerHTML =
+                `¿Confirmas que deseas eliminar al usuario <strong>${target.name}</strong> (ID: <span class="font-mono">${target.id}</span>)?`;
+            document.getElementById('delete-user-modal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeDeleteUserModal() {
+            pendingDeleteUserId = null;
+            document.getElementById('delete-user-modal').classList.add('hidden');
+        }
+
+        function confirmDeleteUser() {
+            if (!pendingDeleteUserId) return;
+            const idx = usersDB.findIndex(u => u.id === pendingDeleteUserId);
+            if (idx !== -1) {
+                const removed = usersDB.splice(idx, 1)[0];
+                saveState();
+                renderUsersList();
+                logAction('Usuarios', `Eliminó al usuario "${removed.name}" (ID: ${removed.id})`);
+                showToast(`Usuario ${removed.name} eliminado.`, 'warning');
+            }
+            closeDeleteUserModal();
+        }
+
+        function renderUsersList() {
+            const container = document.getElementById('users-list-container');
+            document.getElementById('users-count-badge').textContent = `${usersDB.length} usuario${usersDB.length === 1 ? '' : 's'}`;
+            container.innerHTML = '';
+
+            usersDB.forEach(u => {
+                const roleBadge = u.role === 'Administrador'
+                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                    : u.role === 'Supervisor'
+                        ? 'bg-sky-500/10 text-sky-400 border-sky-500/20'
+                        : 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+
+                const isProtected = u.id === '0001' || (currentUser && u.id === currentUser.id);
+
+                const div = document.createElement('div');
+                div.className = 'p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surfaceHover/40 transition';
+                div.innerHTML = `
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-white text-sm">${u.name}</span>
+                            <span class="text-[11px] px-2 py-0.5 rounded-full border ${roleBadge}">${u.role}</span>
+                        </div>
+                        <div class="text-xs font-mono text-slate-400 mt-0.5">ID: ${u.id} • DNI: ${u.dni}</div>
+                        <div class="flex flex-wrap gap-1.5 mt-2">
+                            ${u.perms.viewPedidos ? '<span class="text-[10px] px-2 py-0.5 rounded bg-canvas border border-borderSubtle text-slate-300">Ver Pedidos</span>' : ''}
+                            ${u.perms.editPedidos ? '<span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">Editar Pedidos</span>' : '<span class="text-[10px] px-2 py-0.5 rounded bg-canvas border border-borderSubtle text-slate-500">Pedidos Solo Lectura</span>'}
+                            ${u.perms.uploadFiles ? '<span class="text-[10px] px-2 py-0.5 rounded bg-canvas border border-borderSubtle text-slate-300">Subir PDFs</span>' : ''}
+                        </div>
+                    </div>
+                    ${!isProtected ? `
+                        <button type="button" onclick="openDeleteUserModal('${u.id}')"
+                            class="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-medium transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Borrar</span>
+                        </button>
+                    ` : ''}
+                `;
+                container.appendChild(div);
+            });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // =========================================================
+        // 10. MÓDULO 6: ADMINISTRACIÓN Y RESTABLECIMIENTO
+        // =========================================================
+        function renderAuditLogs() {
+            const container = document.getElementById('audit-log-container');
+            document.getElementById('audit-count-badge').textContent = `${auditLogs.length} evento${auditLogs.length === 1 ? '' : 's'}`;
+            container.innerHTML = '';
+
+            if (auditLogs.length === 0) {
+                container.innerHTML = '<div class="p-8 text-center text-xs text-slate-500">Sin actividad registrada todavía.</div>';
+                return;
+            }
+
+            auditLogs.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'p-3.5 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-surfaceHover/30';
+                div.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="px-2 py-0.5 rounded bg-canvas border border-borderSubtle font-mono text-[10px] text-sky-400">${item.module}</span>
+                        <span class="font-semibold text-white">${item.user}</span>
+                        <span class="text-slate-300">${item.description}</span>
+                    </div>
+                    <span class="font-mono text-[11px] text-slate-500 shrink-0">${item.time}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function openResetSystemModal() {
+            document.getElementById('reset-system-modal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function confirmFactoryReset() {
+            localStorage.removeItem(STORAGE_KEY);
+            document.getElementById('reset-system-modal').classList.add('hidden');
+            loadState();
+            showToast('Sistema restablecido. Inicia sesión con Admin / 0001 / 123456.', 'info');
+            logout();
+        }
+
+        // =========================================================
+        // INICIALIZACIÓN
+        // =========================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            if (window.lucide) lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
